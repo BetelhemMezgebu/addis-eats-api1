@@ -7,34 +7,35 @@ use App\Http\Requests\IndexDishRequest;
 use App\Http\Requests\StoreDishRequest;
 use App\Http\Requests\UpdateDishRequest;
 use App\Models\Dish;
+use App\Queries\ListDishesQuery;
+use App\Queries\ShowDishQuery;
+use App\Actions\Dishes\CreateDishAction;
+use App\Actions\Dishes\UpdateDishAction;
+use App\Actions\Dishes\DeleteDishAction;
+use Illuminate\Support\Facades\Gate;
 
 class DishController extends Controller
 {
-    // Display dishes using validated filters.
-    public function index(IndexDishRequest $request)
-    {
-        $filters = $request->filters();
-
-        $query = Dish::query()
-            ->with('restaurant')
-            ->filter($filters);
-
-        $sort = $filters['sort'] ?? 'name';
-        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
-        $column = ltrim($sort, '-');
-
-        $dishes = $query
-            ->orderBy($column, $direction)
-            ->paginate($filters['per_page'] ?? 15);
+    public function index(
+        IndexDishRequest $request,
+        ListDishesQuery $listDishes
+    ) {
+        $dishes = $listDishes->execute($request);
 
         return response()->json([
             'data' => $dishes
         ], 200);
     }
 
-    public function store(StoreDishRequest $request)
-    {
-        $dish = Dish::create($request->validated());
+    public function store(
+        StoreDishRequest $request,
+        CreateDishAction $createDish
+    ) {
+        $restaurantId = (int) $request->validated('restaurant_id');
+
+        Gate::authorize('create', [Dish::class, $restaurantId]);
+
+        $dish = $createDish->execute($request);
 
         return response()->json([
             'message' => 'Dish created successfully.',
@@ -42,28 +43,39 @@ class DishController extends Controller
         ], 201);
     }
 
-    public function show(Dish $dish)
-    {
-        $dish->load('restaurant');
+    public function show(
+        Dish $dish,
+        ShowDishQuery $showDish
+    ) {
+        $dish = $showDish->execute($dish);
 
         return response()->json([
             'data' => $dish
         ], 200);
     }
 
-    public function update(UpdateDishRequest $request, Dish $dish)
-    {
-        $dish->update($request->validated());
+    public function update(
+        UpdateDishRequest $request,
+        Dish $dish,
+        UpdateDishAction $updateDish
+    ) {
+        Gate::authorize('update', $dish);
+
+        $updatedDish = $updateDish->execute($request, $dish);
 
         return response()->json([
             'message' => 'Dish updated successfully.',
-            'data' => $dish
+            'data' => $updatedDish
         ], 200);
     }
 
-    public function destroy(Dish $dish)
-    {
-        $dish->delete();
+    public function destroy(
+        Dish $dish,
+        DeleteDishAction $deleteDish
+    ) {
+        Gate::authorize('delete', $dish);
+
+        $deleteDish->execute($dish);
 
         return response()->json([
             'message' => 'Dish deleted successfully.'

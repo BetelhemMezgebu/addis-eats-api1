@@ -30,12 +30,6 @@ class UpdateDishRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'area' => ['sometimes', 'required', 'string', 'max:255'],
             'price' => ['sometimes', 'required', 'integer', 'min:1'],
-            'restaurant_id' => [
-                'sometimes',
-                'required',
-                'integer',
-                'exists:restaurants,id',
-            ],
         ];
     }
 }

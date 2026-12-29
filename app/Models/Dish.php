@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enum\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,5 +57,19 @@ class Dish extends Model
                 $filters['fasting'] ?? false,
                 fn ($query) => $query->fastingOnly()
             );
+    }
+
+    // Control which dishes a user can see.
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return match ($user->role) {
+            UserRole::Admin,
+            UserRole::Customer => $query,
+
+            UserRole::RestaurantOwner => $query->where(
+                'restaurant_id',
+                $user->restaurant_id ?? -1
+            ),
+        };
     }
 }

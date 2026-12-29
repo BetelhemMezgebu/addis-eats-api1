@@ -1,41 +1,68 @@
 <?php
 
 namespace App\Http\Controllers\V1;
+
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreRestaurantRequest;//for validating new restaurants
-use App\Http\Requests\UpdateRestaurantRequest;//for validating updates
-use App\Http\Resources\RestaurantResource;// for formatting API responses
-use App\Models\Restaurant;// for database operations
+use App\Http\Requests\StoreRestaurantRequest;
+use App\Http\Requests\UpdateRestaurantRequest;
+use App\Http\Resources\RestaurantResource;
+use App\Models\Restaurant;
+use App\Queries\ListRestaurantsQuery;
+use App\Queries\ShowRestaurantQuery;
+use App\Actions\Restaurants\CreateRestaurantAction;
+use App\Actions\Restaurants\UpdateRestaurantAction;
+use App\Actions\Restaurants\DeleteRestaurantAction;
 
 class RestaurantController extends Controller
 {
-    public function index()
+    // Display all restaurants.
+    public function index(ListRestaurantsQuery $listRestaurants)
     {
-        return RestaurantResource::collection(Restaurant::all());
+        $restaurants = $listRestaurants->execute();
+
+        return RestaurantResource::collection($restaurants);
     }
 
-    public function store(StoreRestaurantRequest $request)
-    {
-        $restaurant = Restaurant::create($request->validated());
+    // Create a restaurant.
+    public function store(
+        StoreRestaurantRequest $request,
+        CreateRestaurantAction $createRestaurant
+    ) {
+        $restaurant = $createRestaurant->execute($request);
 
         return new RestaurantResource($restaurant);
     }
 
-    public function show(Restaurant $restaurant)
-    {
-        return new RestaurantResource($restaurant);
-    }
-
-    public function update(UpdateRestaurantRequest $request, Restaurant $restaurant)
-    {
-        $restaurant->update($request->validated());
+    // Display one restaurant.
+    public function show(
+        Restaurant $restaurant,
+        ShowRestaurantQuery $showRestaurant
+    ) {
+        $restaurant = $showRestaurant->execute($restaurant);
 
         return new RestaurantResource($restaurant);
     }
 
-    public function destroy(Restaurant $restaurant)
-    {
-        $restaurant->delete();
+    // Update a restaurant.
+    public function update(
+        UpdateRestaurantRequest $request,
+        Restaurant $restaurant,
+        UpdateRestaurantAction $updateRestaurant
+    ) {
+        $updatedRestaurant = $updateRestaurant->execute(
+            $request,
+            $restaurant
+        );
+
+        return new RestaurantResource($updatedRestaurant);
+    }
+
+    // Delete a restaurant.
+    public function destroy(
+        Restaurant $restaurant,
+        DeleteRestaurantAction $deleteRestaurant
+    ) {
+        $deleteRestaurant->execute($restaurant);
 
         return response()->json([
             'message' => 'Restaurant deleted successfully.'
